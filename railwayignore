@@ -1,0 +1,15 @@
+# Development artifacts
+target/
+*.iml
+.idea/
+.vscode/
+.DS_Store
+
+# Test files (Railway doesn't run tests — keep build fast)
+src/test/
+
+# Local environment files — never deploy these
+.env
+.env.*
+application-local.yml
+application-secrets.yml

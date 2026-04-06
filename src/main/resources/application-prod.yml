@@ -1,0 +1,76 @@
+server:
+  # Railway injects PORT automatically — must bind to it
+  port: ${PORT:8080}
+  servlet:
+    context-path: /api
+
+spring:
+  application:
+    name: finledger
+
+  # ── DataSource ─────────────────────────────────────────────────────────────
+  # Railway provides DATABASE_URL in the format:
+  #   postgresql://user:password@host:port/dbname
+  # Spring needs jdbc:postgresql://... so we use JDBC_DATABASE_URL instead,
+  # which Railway also provides already prefixed correctly.
+  datasource:
+    url: ${JDBC_DATABASE_URL}
+    username: ${JDBC_DATABASE_USERNAME}
+    password: ${JDBC_DATABASE_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+    hikari:
+      pool-name: FinLedgerPool
+      minimum-idle: 2          # Free tier: keep connection count low
+      maximum-pool-size: 5     # Free tier: Railway PostgreSQL caps at ~10 connections
+      idle-timeout: 30000
+      connection-timeout: 20000
+      max-lifetime: 1800000
+
+  # ── JPA / Hibernate ────────────────────────────────────────────────────────
+  jpa:
+    hibernate:
+      ddl-auto: none           # Flyway owns the schema — Hibernate never touches DDL
+    show-sql: false            # No SQL logging in production
+    properties:
+      hibernate:
+        format_sql: false
+        # No explicit dialect — Hibernate 6 auto-detects PostgreSQL
+        jdbc:
+          lob:
+            non_contextual_creation: true
+    open-in-view: false
+
+  # ── Flyway ─────────────────────────────────────────────────────────────────
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+    validate-on-migrate: true
+    out-of-order: false
+
+# ── JWT ───────────────────────────────────────────────────────────────────────
+jwt:
+  secret: ${JWT_SECRET}                      # Required — no default in prod
+  expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+
+# ── Logging — production level ────────────────────────────────────────────────
+logging:
+  level:
+    root: WARN
+    com.finledger: INFO          # App logs only — no DEBUG
+    org.flywaydb: INFO           # See migration results at startup
+    org.hibernate.SQL: OFF
+    org.hibernate.orm.jdbc.bind: OFF
+    org.springframework.security: WARN
+
+# ── Actuator — health check only ─────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: never      # Never expose internals publicly
